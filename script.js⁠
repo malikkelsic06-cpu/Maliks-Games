@@ -1,0 +1,268 @@
+// Game State & Local Storage
+let state = {
+  xp: parseInt(localStorage.getItem('mlw_xp')) || 0,
+  coins: parseInt(localStorage.getItem('mlw_coins')) || 0,
+  level: parseInt(localStorage.getItem('mlw_level')) || 1
+};
+
+// Elements
+const xpEl = document.getElementById('xp');
+const coinsEl = document.getElementById('coins');
+const levelEl = document.getElementById('level');
+const modal = document.getElementById('modal');
+const modalTitle = document.getElementById('modal-title');
+const modalBody = document.getElementById('modal-body');
+
+// Initialize Display
+function updateStatsDisplay() {
+  if (xpEl) xpEl.textContent = state.xp;
+  if (coinsEl) coinsEl.textContent = state.coins;
+  if (levelEl) levelEl.textContent = state.level;
+}
+updateStatsDisplay();
+
+function addRewards(xpGained, coinsGained) {
+  state.xp += xpGained;
+  state.coins += coinsGained;
+  state.level = Math.floor(state.xp / 50) + 1;
+  
+  localStorage.setItem('mlw_xp', state.xp);
+  localStorage.setItem('mlw_coins', state.coins);
+  localStorage.setItem('mlw_level', state.level);
+  
+  updateStatsDisplay();
+}
+
+// Modal Control
+function openModal(title, contentHtml) {
+  modalTitle.textContent = title;
+  modalBody.innerHTML = contentHtml;
+  modal.removeAttribute('hidden');
+}
+
+function closeGame() {
+  modal.setAttribute('hidden', 'true');
+  modalBody.innerHTML = '';
+}
+
+// 1. Math Challenge
+function openMath() {
+  const num1 = Math.floor(Math.random() * 10) + 1;
+  const num2 = Math.floor(Math.random() * 10) + 1;
+  const answer = num1 + num2;
+  
+  openModal('🔢 Math Challenge', `
+    <p style="font-size:1.5rem; text-align:center;">What is <b>${num1} + ${num2}</b>?</p>
+    <div style="display:flex; gap:10px; justify-content:center; margin-top:20px;">
+      <input type="number" id="math-answer" style="font-size:1.2rem; padding:5px; width:100px; text-align:center;">
+      <button onclick="checkMath(${answer})">Submit</button>
+    </div>
+    <div id="game-feedback" style="text-align:center; margin-top:15px; font-weight:bold;"></div>
+  `);
+}
+
+function checkMath(correct) {
+  const userAns = parseInt(document.getElementById('math-answer').value);
+  const feedback = document.getElementById('game-feedback');
+  if (userAns === correct) {
+    feedback.style.color = 'green';
+    feedback.textContent = '🎉 Correct! +10 XP & +5 Coins';
+    addRewards(10, 5);
+    setTimeout(openMath, 1500);
+  } else {
+    feedback.style.color = 'red';
+    feedback.textContent = '❌ Try again!';
+  }
+}
+
+// 2. Word Builder
+function wordGame() {
+  const words = [
+    { word: "PLANET", hint: "A large round object in space like Earth 🌍" },
+    { word: "OCEAN", hint: "A giant body of salt water 🌊" },
+    { word: "MAGIC", hint: "Mysterious power and wonder ✨" }
+  ];
+  const selected = words[Math.floor(Math.random() * words.length)];
+  const scrambled = selected.word.split('').sort(() => 0.5 - Math.random()).join('');
+
+  openModal('📚 Word Builder', `
+    <p style="text-align:center;">Unscramble the word: <b style="font-size:1.4rem; color:#4a90e2;">${scrambled}</b></p>
+    <p style="text-align:center; color:#666;">Hint: ${selected.hint}</p>
+    <div style="display:flex; gap:10px; justify-content:center; margin-top:20px;">
+      <input type="text" id="word-answer" style="font-size:1.2rem; padding:5px; width:150px; text-align:center; text-transform:uppercase;">
+      <button onclick="checkWord('${selected.word}')">Submit</button>
+    </div>
+    <div id="game-feedback" style="text-align:center; margin-top:15px; font-weight:bold;"></div>
+  `);
+}
+
+function checkWord(correct) {
+  const userAns = document.getElementById('word-answer').value.trim().toUpperCase();
+  const feedback = document.getElementById('game-feedback');
+  if (userAns === correct) {
+    feedback.style.color = 'green';
+    feedback.textContent = '🎉 Awesome Spelling! +10 XP & +5 Coins';
+    addRewards(10, 5);
+    setTimeout(wordGame, 1500);
+  } else {
+    feedback.style.color = 'red';
+    feedback.textContent = '❌ Not quite, try again!';
+  }
+}
+
+// 3. Brain Boost
+function brainGame() {
+  const patterns = [
+    { seq: "🔴 🔵 🔴 🔵", next: "🔴", options: ["🔵", "🔴", "🟢"] },
+    { seq: "⭐ ⭐ 🌙 ⭐ ⭐", next: "🌙", options: ["⭐", "🌙", "☀️"] },
+    { seq: "🐶 🐱 🐶 🐱", next: "🐶", options: ["🐶", "🐱", "🐭"] }
+  ];
+  const item = patterns[Math.floor(Math.random() * patterns.length)];
+
+  let buttonsHtml = item.options.map(opt => 
+    `<button style="font-size:1.5rem; padding:10px 20px;" onclick="checkBrain('${opt}', '${item.next}')">${opt}</button>`
+  ).join(' ');
+
+  openModal('🧠 Brain Boost', `
+    <p style="text-align:center;">Complete the pattern:</p>
+    <p style="font-size:1.8rem; text-align:center;">${item.seq} ❓</p>
+    <div style="display:flex; gap:15px; justify-content:center; margin-top:20px;">
+      ${buttonsHtml}
+    </div>
+    <div id="game-feedback" style="text-align:center; margin-top:15px; font-weight:bold;"></div>
+  `);
+}
+
+function checkBrain(chosen, correct) {
+  const feedback = document.getElementById('game-feedback');
+  if (chosen === correct) {
+    feedback.style.color = 'green';
+    feedback.textContent = '🎉 Sharp memory! +10 XP & +5 Coins';
+    addRewards(10, 5);
+    setTimeout(brainGame, 1500);
+  } else {
+    feedback.style.color = 'red';
+    feedback.textContent = '❌ Oops! Try again.';
+  }
+}
+
+// 4. Science Quest
+function scienceGame() {
+  const questions = [
+    { q: "What planet do we live on?", a: "Earth", opts: ["Mars", "Earth", "Jupiter"] },
+    { q: "What do plants need to grow?", a: "Sunlight", opts: ["Sunlight", "Soda", "Candy"] },
+    { q: "Which animal is known as the King of the Jungle?", a: "Lion", opts: ["Elephant", "Lion", "Monkey"] }
+  ];
+  const item = questions[Math.floor(Math.random() * questions.length)];
+
+  let buttonsHtml = item.opts.map(opt => 
+    `<button style="font-size:1.1rem; padding:8px 16px;" onclick="checkScience('${opt}', '${item.a}')">${opt}</button>`
+  ).join(' ');
+
+  openModal('🔬 Science Quest', `
+    <p style="font-size:1.2rem; text-align:center;">${item.q}</p>
+    <div style="display:flex; gap:10px; justify-content:center; margin-top:20px;">
+      ${buttonsHtml}
+    </div>
+    <div id="game-feedback" style="text-align:center; margin-top:15px; font-weight:bold;"></div>
+  `);
+}
+
+function checkScience(chosen, correct) {
+  const feedback = document.getElementById('game-feedback');
+  if (chosen === correct) {
+    feedback.style.color = 'green';
+    feedback.textContent = '🎉 Great discovery! +10 XP & +5 Coins';
+    addRewards(10, 5);
+    setTimeout(scienceGame, 1500);
+  } else {
+    feedback.style.color = 'red';
+    feedback.textContent = '❌ Not that one, try again!';
+  }
+}
+
+// 5. World Explorer
+function worldGame() {
+  const questions = [
+    { q: "Where can you find the Pyramids?", a: "Egypt 🇪🇬", opts: ["France 🇫🇷", "Egypt 🇪🇬", "Japan 🇯🇵"] },
+    { q: "Which is the largest ocean on Earth?", a: "Pacific Ocean 🌊", opts: ["Atlantic Ocean 🌊", "Pacific Ocean 🌊", "Indian Ocean 🌊"] },
+    { q: "What continent has the Eiffel Tower?", a: "Europe 🌍", opts: ["Europe 🌍", "Asia 🌏", "Africa 🌍"] }
+  ];
+  const item = questions[Math.floor(Math.random() * questions.length)];
+
+  let buttonsHtml = item.opts.map(opt => 
+    `<button style="font-size:1.1rem; padding:8px 16px;" onclick="checkWorld('${opt}', '${item.a}')">${opt}</button>`
+  ).join(' ');
+
+  openModal('🌍 World Explorer', `
+    <p style="font-size:1.2rem; text-align:center;">${item.q}</p>
+    <div style="display:flex; gap:10px; justify-content:center; margin-top:20px;">
+      ${buttonsHtml}
+    </div>
+    <div id="game-feedback" style="text-align:center; margin-top:15px; font-weight:bold;"></div>
+  `);
+}
+
+function checkWorld(chosen, correct) {
+  const feedback = document.getElementById('game-feedback');
+  if (chosen === correct) {
+    feedback.style.color = 'green';
+    feedback.textContent = '🎉 World Explorer! +10 XP & +5 Coins';
+    addRewards(10, 5);
+    setTimeout(worldGame, 1500);
+  } else {
+    feedback.style.color = 'red';
+    feedback.textContent = '❌ Try another answer!';
+  }
+}
+
+// 6. Art Studio
+function artGame() {
+  openModal('🎨 Art Studio', `
+    <p style="text-align:center;">Draw something creative below!</p>
+    <div style="text-align:center;">
+      <canvas id="artCanvas" width="300" height="200" style="border:2px dashed #ccc; background:#fff; cursor:crosshair;"></canvas>
+    </div>
+    <div style="display:flex; gap:10px; justify-content:center; margin-top:15px;">
+      <button onclick="clearCanvas()">Clear</button>
+      <button onclick="saveArt()">Finish Art (+10 XP)</button>
+    </div>
+    <div id="game-feedback" style="text-align:center; margin-top:15px; font-weight:bold;"></div>
+  `);
+
+  setTimeout(initCanvas, 50);
+}
+
+let isDrawing = false;
+function initCanvas() {
+  const canvas = document.getElementById('artCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  
+  ctx.strokeStyle = '#4a90e2';
+  ctx.lineWidth = 3;
+
+  canvas.onmousedown = () => isDrawing = true;
+  canvas.onmouseup = () => { isDrawing = false; ctx.beginPath(); };
+  canvas.onmousemove = (e) => {
+    if (!isDrawing) return;
+    const rect = canvas.getBoundingClientRect();
+    ctx.lineTo(e.clientX - rect.left, e.clientY - rect.top);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(e.clientX - rect.left, e.clientY - rect.top);
+  };
+}
+
+function clearCanvas() {
+  const canvas = document.getElementById('artCanvas');
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+}
+
+function saveArt() {
+  const feedback = document.getElementById('game-feedback');
+  feedback.style.color = 'green';
+  feedback.textContent = '🎨 Beautiful Artwork! +10 XP & +5 Coins';
+  addRewards(10, 5);
+}
